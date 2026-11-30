@@ -13,7 +13,12 @@ export class ConsultaStore {
 
   readonly consultaId = signal<string | null>(null);
   readonly analisis = signal<AnalisisRostro | null>(null);
+  /** Foto inicial intacta para poder restablecer en cualquier momento. */
+  private readonly fotoOriginalBlob = signal<Blob | null>(null);
+  readonly fotoOriginalUrl = signal<string | null>(null);
+  /** Imagen que se muestra a la izquierda ("Antes"): empieza como la original y avanza con cada modificación. */
   readonly fotoUrl = signal<string | null>(null);
+
   readonly looks = signal<Look[]>([]);
   readonly actualId = signal<string | null>(null);
   readonly elegidoId = signal<string | null>(null);
@@ -23,6 +28,9 @@ export class ConsultaStore {
   readonly activa = computed(() => this.consultaId() !== null);
   readonly lookActual = computed(() => this.looks().find((l) => l.id === this.actualId()) ?? null);
   readonly lookElegido = computed(() => this.looks().find((l) => l.id === this.elegidoId()) ?? null);
+  /** Indica si ya se aplicó al menos una modificación sobre la foto original. */
+  readonly puedeRestablecer = computed(() =>
+    this.fotoOriginalBlob() !== null && (this.looks().length > 0 || this.fotoUrl() !== this.fotoOriginalUrl()));
   readonly paso = computed(() =>
     pasoActual({ activa: this.activa(), conFoto: this.analisis() !== null, elegido: this.elegidoId() !== null }));
 
@@ -37,10 +45,27 @@ export class ConsultaStore {
   analizarFoto(foto: Blob): Promise<void> {
     return this.tarea('Analizando el rostro…', async () => {
       const analisis = await this.repo.subirFoto(this.requerir(), foto);
-      this.revocarUrl();
-      this.fotoUrl.set(URL.createObjectURL(foto)); // la foto original solo vive en memoria del navegador
+      this.revocarUrls();
+      const urlOriginal = URL.createObjectURL(foto);
+      this.fotoOriginalBlob.set(foto);
+      this.fotoOriginalUrl.set(urlOriginal);
+      this.fotoUrl.set(urlOriginal);
       this.analisis.set(analisis);
-      this.looks.set([]);       // los looks de la foto anterior ya no aplican
+      this.looks.set([]);
+      this.actualId.set(null);
+      this.elegidoId.set(null);
+    });
+  }
+
+  /** Vuelve a la foto original intacta y descarta las modificaciones encadenadas. */
+  restablecerFoto(): Promise<void> {
+    const original = this.fotoOriginalBlob();
+    if (!original) return Promise.resolve();
+    return this.tarea('Restableciendo foto original…', async () => {
+      const analisis = await this.repo.subirFoto(this.requerir(), original);
+      this.fotoUrl.set(this.fotoOriginalUrl());
+      this.analisis.set(analisis);
+      this.looks.set([]);
       this.actualId.set(null);
       this.elegidoId.set(null);
     });
@@ -92,7 +117,17 @@ export class ConsultaStore {
   private simular(origen: Origen, datos: { estilo_id?: string; instruccion?: string }): Promise<void> {
     return this.tarea('Generando el nuevo look…', async () => {
       if (!this.analisis()) throw new AppError('Primero captura o sube una foto.');
-      const look = aLook(await this.repo.simular(this.requerir(), { origen, ...datos }), origen);
+      const id = this.requerir();
+
+      // Si ya existe un look previo en pantalla, ese pasa a ser la base ("Antes") para la siguiente modificación
+      const previo = this.lookActual();
+      if (previo) {
+        const blobPrevio = await (await fetch(previo.imagenUrl)).blob();
+        await this.repo.subirFoto(id, blobPrevio);
+        this.fotoUrl.set(previo.imagenUrl);
+      }
+
+      const look = aLook(await this.repo.simular(id, { origen, ...datos }), origen);
       this.looks.update((ls) => [look, ...ls]);
       this.actualId.set(look.id);
     });
@@ -104,7 +139,6 @@ export class ConsultaStore {
     try {
       await fn();
     } catch (e) {
-      // 409: la consulta ya se cerró o venció en el servidor; se descarta también aquí
       if (e instanceof AppError && e.status === 409 && this.activa()) this.limpiar();
       throw e;
     } finally {
@@ -118,15 +152,17 @@ export class ConsultaStore {
     return id;
   }
 
-  private revocarUrl() {
-    const url = this.fotoUrl();
-    if (url) URL.revokeObjectURL(url);
+  private revocarUrls() {
+    const orig = this.fotoOriginalUrl();
+    if (orig) URL.revokeObjectURL(orig);
   }
 
   private limpiar() {
-    this.revocarUrl();
+    this.revocarUrls();
     this.consultaId.set(null);
     this.analisis.set(null);
+    this.fotoOriginalBlob.set(null);
+    this.fotoOriginalUrl.set(null);
     this.fotoUrl.set(null);
     this.looks.set([]);
     this.actualId.set(null);

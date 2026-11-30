@@ -40,6 +40,11 @@
           <lf-icon name="upload" /> Subir foto
           <input type="file" accept="image/*" class="sr-only" [disabled]="!libre()" (change)="subir($event)" />
         </label>
+        @if (store.puedeRestablecer()) {
+          <button class="btn btn-secondary" [disabled]="!libre()" (click)="restablecer()">
+            <lf-icon name="refresh" /> Restablecer foto
+          </button>
+        }
       </div>
 
       @if (store.lookActual(); as look) {

@@ -21,8 +21,12 @@ def prompt_final(espec: EspecificacionLook) -> str:
         TipoCorte.CALVO: "(completely bald head, smooth shaved scalp:1.4), (bare neck and shoulders:1.3), ",
     }
     prefijo = refuerzos.get(espec.tipo_corte, "")
+    if espec.color_hex and not espec.degradado:
+        return (
+            f"{prefijo}({espec.prompt_en}:1.4), (solid uniform hair color from roots to ends:1.3), "
+            "completely re-dyed hair, photorealistic portrait photography, natural hair strands"
+        )
     return f"{prefijo}{espec.prompt_en}, photorealistic salon portrait photography, natural hair texture, realistic lighting"
-
 
 def negative_prompt(tipo_corte: TipoCorte) -> str:
     return f"{NEG_BASE}, {NEGATIVOS.get(tipo_corte, 'bald, wig')}"

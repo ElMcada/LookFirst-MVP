@@ -9,7 +9,7 @@ from app.shared.errores import EntradaInvalida
 from app.shared.kernel import TipoCorte
 
 MAX_BYTES = 12 * 1024 * 1024
-LADO_MODELO = 512
+LADO_MODELO = 576
 
 
 def decodificar(raw: bytes, max_lado: int) -> np.ndarray:
@@ -79,6 +79,38 @@ def preparar_lienzo_corte(bgr: np.ndarray, mascara_pelo: np.ndarray, escudo: np.
         a_borrar[:corte_y, :] = 0
     return cv2.inpaint(bgr, a_borrar, inpaintRadius=7, flags=cv2.INPAINT_TELEA)
 
+def preparar_lienzo_tinte(bgr: np.ndarray, mascara_pelo: np.ndarray, escudo: np.ndarray,
+                          hex_color: str | None, degradado: bool) -> np.ndarray:
+    """Normaliza luminancia y neutraliza el tinte previo para que cualquier color nuevo cubra al 100%."""
+    if not hex_color or degradado:
+        return bgr
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    obj_lab = cv2.cvtColor(np.uint8([[[b, g, r]]]), cv2.COLOR_BGR2LAB)[0, 0].astype(np.float32)
+    obj_l = float(obj_lab[0])
+
+    escudo_interno = cv2.erode(escudo, np.ones((15, 15), np.uint8), iterations=1)
+    zona_pelo = cv2.bitwise_and(mascara_pelo > 0, escudo_interno == 0)
+    if not np.any(zona_pelo):
+        return bgr
+
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    L = lab[..., 0]
+    media_actual = float(L[zona_pelo].mean())
+
+    # Ajusta la luminancia hacia el tono objetivo siempre que haya diferencia notable (aclarar u oscurecer)
+    if abs(obj_l - media_actual) > 15:
+        base = cv2.GaussianBlur(L, (0, 0), 3.0)
+        detalle = L - base
+        objetivo_l = media_actual * 0.25 + obj_l * 0.75
+        L_nueva = np.clip(objetivo_l + (base - media_actual) * 0.70 + detalle * 1.1, 20, 235)
+        lab[..., 0] = np.where(zona_pelo, L_nueva, L)
+
+    # Neutraliza el color anterior (ej. amarillo rubio previo) y pre-tiñe suavemente la base
+    lab[..., 1] = np.where(zona_pelo, lab[..., 1] * 0.30 + obj_lab[1] * 0.70, lab[..., 1])
+    lab[..., 2] = np.where(zona_pelo, lab[..., 2] * 0.30 + obj_lab[2] * 0.70, lab[..., 2])
+
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+
 def caja_recorte(zona: np.ndarray, margen: float = 0.15) -> tuple[int, int, int, int]:
     """Recorte cuadrado alrededor de la zona a editar: el modelo trabaja a 512 px sin deformar la foto."""
     h, w = zona.shape[:2]
@@ -110,7 +142,7 @@ def pegar(base: np.ndarray, parche: np.ndarray, caja: tuple[int, int, int, int])
 
 
 def suavizar(zona: np.ndarray) -> np.ndarray:
-    return cv2.GaussianBlur(zona.astype(np.float32) / 255.0, (0, 0), 3.0)
+    return cv2.GaussianBlur(zona.astype(np.float32) / 255.0, (0, 0), 4.5)
 
 
 def mezclar(orig: np.ndarray, gen: np.ndarray, alpha: np.ndarray) -> np.ndarray:

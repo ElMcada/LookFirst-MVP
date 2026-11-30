@@ -89,6 +89,13 @@ export class ConsultaPage implements OnDestroy {
     if (archivo) this.analizar(archivo);
   }
 
+  async restablecer() {
+    if (await this.ejecutar(() => this.store.restablecerFoto())) {
+      this.apagar();
+      this.toast.info('Se restableció la foto original.');
+    }
+  }
+
   private async analizar(foto: Blob) {
     if (await this.ejecutar(() => this.store.analizarFoto(foto))) {
       this.camara.detener();

@@ -66,6 +66,7 @@ class MotorSimulacion:
 
         if self.inpainter.disponible and restante >= MIN_INPAINT_S:
             lienzo = imagen.preparar_lienzo_corte(foto.bgr, foto.mascara, foto.escudo, espec.tipo_corte)
+            lienzo = imagen.preparar_lienzo_tinte(lienzo, foto.mascara, foto.escudo, espec.color_hex, espec.degradado)
             margen = 0.28 if espec.tipo_corte == TipoCorte.LARGO else 0.15
             x0, y0, x1, y1 = imagen.caja_recorte(zona, margen=margen)
             recorte, zona_rec = lienzo[y0:y1, x0:x1], zona[y0:y1, x0:x1]

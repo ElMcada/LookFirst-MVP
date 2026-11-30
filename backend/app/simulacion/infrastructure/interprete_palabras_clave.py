@@ -4,25 +4,61 @@ from app.simulacion.domain.modelos import EspecificacionLook, FuentePrompt
 
 # Del más específico al más general: gana la primera coincidencia.
 COLORES = [
-    ("rubio platin", "platinum blonde", "#E6DFD3"), ("platinado", "platinum blonde", "#E6DFD3"),
-    ("rubio ceniza", "ash blonde", "#BDB2A0"), ("ceniza", "ash blonde", "#BDB2A0"),
-    ("rubio miel", "honey blonde", "#C99E59"), ("miel", "honey blonde", "#C99E59"),
-    ("rubio dorado", "golden blonde", "#D4B06A"), ("rubio oscuro", "dark dirty blonde", "#8C7355"),
-    ("rubio", "golden blonde", "#D4B06A"),
-    ("cobrizo", "warm copper", "#B4592B"), ("cobre", "warm copper", "#B4592B"),
-    ("caoba", "mahogany auburn", "#6E2622"), ("pelirroj", "vibrant ginger red", "#A8321E"),
-    ("borgo", "deep burgundy", "#6B1D2F"), ("burdeos", "deep burgundy", "#6B1D2F"),
-    ("vino", "wine red", "#6B1D2F"), ("rojo", "vibrant red", "#B3202A"),
-    ("castaño claro", "light caramel brown", "#7C5638"), ("castaño oscuro", "dark espresso brown", "#2E1D16"),
-    ("chocolate", "rich chocolate brown", "#4B2E22"), ("caramelo", "caramel brown", "#8E5B37"),
-    ("casta", "chestnut brown", "#5A3A28"), ("marrón", "chestnut brown", "#5A3A28"),
-    ("negro azulado", "blue-black", "#11141D"), ("negro", "jet black", "#16110F"),
-    ("rosa pastel", "pastel pink", "#E59AB0"), ("fucsia", "vibrant magenta pink", "#C2276B"),
-    ("rosa", "pastel pink", "#E59AB0"), ("morado", "deep violet purple", "#5A2D82"),
-    ("violeta", "lavender violet", "#8868A8"), ("lila", "pastel lilac", "#B49AC9"),
-    ("azul", "midnight blue", "#2C5AA0"), ("turquesa", "teal turquoise", "#25898E"),
-    ("verde", "emerald green", "#236B48"), ("plate", "silver gray", "#B9BCC2"),
-    ("canas", "natural salt and pepper gray", "#9EA2A8"), ("gris", "silver gray", "#B9BCC2"),
+    ("rubio platin", "bright platinum silver blonde", "#EAE4D7"),
+    ("platinado", "bright platinum silver blonde", "#EAE4D7"),
+    ("blanco", "icy platinum white blonde", "#EFECE6"),
+    ("rubio ceniz", "cool ash blonde", "#C5BAA8"),
+    ("ceniz", "cool ash blonde", "#C5BAA8"),
+    ("rubio miel", "warm honey golden blonde", "#D4A857"),
+    ("miel", "warm honey golden blonde", "#D4A857"),
+    ("rubio dorad", "bright golden blonde", "#DCB86C"),
+    ("dorad", "bright golden blonde", "#DCB86C"),
+    ("rubio oscur", "dark dirty blonde", "#967B5A"),
+    ("rubio clar", "light bright blonde", "#E2C98A"),
+    ("rubi", "bright golden blonde", "#DCB86C"),  # cubre rubio, rubia, rubios
+    ("cobriz", "vibrant warm copper orange-red", "#C45B28"),
+    ("cobre", "vibrant warm copper orange-red", "#C45B28"),
+    ("naranja", "vibrant copper tangerine orange", "#D65A24"),
+    ("anaranjad", "vibrant copper tangerine orange", "#D65A24"),
+    ("caoba", "rich mahogany auburn red", "#7A2822"),
+    ("pelirroj", "vibrant ginger copper red", "#B8351E"),
+    ("borgo", "deep burgundy wine red", "#751D32"),
+    ("burdeos", "deep burgundy wine red", "#751D32"),
+    ("vino", "deep burgundy wine red", "#751D32"),
+    ("cereza", "vibrant cherry red", "#B81D33"),
+    ("rojo intens", "vivid bright crimson red", "#CC1F26"),
+    ("roj", "vivid crimson red", "#C41E24"),  # cubre rojo, roja, rojizo
+    ("castaño clar", "light caramel chestnut brown", "#865D3B"),
+    ("castaño oscur", "dark espresso brown", "#2E1D16"),
+    ("chocolate", "rich chocolate brown", "#4E2F22"),
+    ("caramel", "warm caramel brown", "#966038"),
+    ("avellan", "warm hazelnut brown", "#7D5335"),
+    ("casta", "rich chestnut brown", "#5E3C28"),
+    ("marr", "rich chestnut brown", "#5E3C28"),  # marrón, marron
+    ("negro azulad", "glossy blue-black", "#101420"),
+    ("azabache", "deep glossy jet black", "#120E0D"),
+    ("negr", "deep glossy jet black", "#120E0D"),
+    ("rosa pastel", "soft pastel pink", "#EC9EB5"),
+    ("fucsia", "vibrant hot magenta pink", "#CC2470"),
+    ("magent", "vibrant hot magenta pink", "#CC2470"),
+    ("rosad", "vibrant rose pink", "#E37B9B"),
+    ("rosa", "vibrant rose pink", "#E37B9B"),
+    ("morad", "rich deep violet purple", "#622E8F"),
+    ("violet", "vibrant lavender violet", "#8864B0"),
+    ("lila", "soft pastel lilac purple", "#B89CD0"),
+    ("purpur", "rich royal purple", "#622E8F"),
+    ("azul celest", "bright sky blue", "#4A90D9"),
+    ("celest", "bright sky blue", "#4A90D9"),
+    ("azul marin", "deep navy midnight blue", "#1E3F7A"),
+    ("azul", "vibrant sapphire blue", "#2858A8"),
+    ("turques", "vibrant teal turquoise", "#209499"),
+    ("agua marina", "vibrant teal turquoise", "#209499"),
+    ("verde esmerald", "vivid emerald green", "#1E7A4C"),
+    ("verd", "vivid emerald green", "#1E7A4C"),
+    ("platead", "metallic silver gray", "#C2C5CC"),
+    ("plata", "metallic silver gray", "#C2C5CC"),
+    ("canas", "natural salt and pepper silver gray", "#A4A8AE"),
+    ("gris", "cool silver ash gray", "#B2B6BE"),
 ]
 CORTES = [
     (("calvo", "rapado", "pelado", "sin pelo"), TipoCorte.CALVO, "completely bald head, cleanly shaved smooth scalp, bare neck and shoulders"),
@@ -40,7 +76,10 @@ TEXTURAS = [
     (("rizos", "rizado", "crespo", "curly"), "defined curly hair with voluminous curls"),
     (("lacio", "liso", "planchado", "straight"), "sleek straight silky hair"),
 ]
-PALABRAS_DEGRADADO_COLOR = ("balayage", "ombre", "ombré", "mechas", "californianas", "reflejos", "degradado de color")
+PALABRAS_DEGRADADO_COLOR = (
+    "balayage", "ombre", "ombré", "mechas", "californianas", "reflejos",
+    "rayitos", "iluminaciones", "babylights", "degradado de color", "puntas",
+)
 
 
 class InterpretePalabrasClave:
@@ -63,12 +102,18 @@ class InterpretePalabrasClave:
         if corte or textura:
             tipo = corte[0] if corte else TipoCorte.CONSERVAR
             base_desc = ", ".join(filter(None, [corte[1] if corte else "same hair length", textura]))
-            color_desc = f"rich saturated dyed {color[0]} hair color, uniform color from roots to tips" if color else "natural hair color"
+            color_desc = (
+                f"all-over full {color[0]} dyed hair from roots to ends, saturated uniform hair color"
+                if color else "natural hair color"
+            )
             return EspecificacionLook(prompt_en=f"{base_desc}, {color_desc}", tipo_corte=tipo,
                                       fuente=FuentePrompt.PALABRAS_CLAVE, color_hex=color and color[1], degradado=degradado)
         if color:
-            estilo = "balayage gradient from natural roots to colored ends" if degradado else "uniform full hair color from roots to tips"
+            estilo = (
+                "balayage gradient from dark natural roots to colored ends"
+                if degradado else
+                "all-over uniform full hair dye from roots to ends, every strand completely colored, no dark patches"
+            )
             return EspecificacionLook(
-                prompt_en=f"{color[0]} hair color, rich saturated salon hair dye, {estilo}, same haircut and length",
+                prompt_en=f"{color[0]} hair color, {estilo}, same haircut and length",
                 tipo_corte=TipoCorte.CONSERVAR, fuente=FuentePrompt.PALABRAS_CLAVE, color_hex=color[1], degradado=degradado)
-        return None

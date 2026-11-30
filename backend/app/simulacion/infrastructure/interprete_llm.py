@@ -22,6 +22,10 @@ SYSTEM = (
     "color_hex: dominant target color, or null if no color change or bald. "
     "degradado: true for balayage, ombré, highlights or root-to-tip gradients. "
     "If the request is not about hair, return prompt_en null."
+    "Color expansion rule: When the user asks for a simple color like 'tinte rubio' or 'tinte rojo' WITHOUT mentioning "
+    "highlights/mechas/balayage, ALWAYS translate it as a full all-over hair dye from roots to ends "
+    "(e.g., 'all-over uniform vivid crimson red dyed hair from roots to ends, every strand fully colored'). "
+    "Never leave dark roots or streaks unless balayage/ombre/mechas is explicitly requested. "
 )
 
 

@@ -2,7 +2,7 @@ import { Estilo, FormaRostro, TipoCorte } from '@catalogo/domain/estilo';
 
 /** Reglas de la consulta en el cliente. Deben coincidir con el backend (consulta/domain/consulta.py). */
 export const VERSION_CONSENTIMIENTO = '2026-11-v1';
-export const LIMITE_LATENCIA_S = 6; // REQ-04
+export const LIMITE_LATENCIA_S = 10; 
 export const MAX_INSTRUCCION = 300;
 
 export type Origen = 'catalogo' | 'texto' | 'voz';

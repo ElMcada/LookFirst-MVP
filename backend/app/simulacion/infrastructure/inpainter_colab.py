@@ -5,7 +5,7 @@ import requests
 
 
 class InpainterColab:
-    def __init__(self, url: str, pasos: int = 18):
+    def __init__(self, url: str, pasos: int = 28):
         self.url, self.pasos = url.rstrip("/"), pasos
         self._http = requests.Session()  # reutiliza la conexión TLS: ahorra ~0.3 s por simulación
 
@@ -18,7 +18,7 @@ class InpainterColab:
         if not self.disponible:
             return None
         try:
-            img = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tobytes()
+            img = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 96])[1].tobytes()
             msk = cv2.imencode(".png", mascara)[1].tobytes()
             r = self._http.post(f"{self.url}/inpaint", timeout=timeout_s,
                                 files={"image": ("img.jpg", img, "image/jpeg"), "mask": ("mask.png", msk, "image/png")},
