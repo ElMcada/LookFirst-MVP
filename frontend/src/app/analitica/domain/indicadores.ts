@@ -67,3 +67,7 @@ export function rangoPorDefecto(hoy = new Date()): { desde: string; hasta: strin
   const iso = (d: Date) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD en hora local
   return { desde: iso(new Date(hoy.getTime() - 30 * 864e5)), hasta: iso(hoy) };
 }
+
+export function nombreArchivoExportacion(desde: string, hasta: string): string {
+  return `lookfirst_trazabilidad_${desde}_a_${hasta}.xlsx`;
+}

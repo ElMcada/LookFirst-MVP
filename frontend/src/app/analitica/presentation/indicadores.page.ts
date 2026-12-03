@@ -7,6 +7,7 @@ import { EquipoService } from '@iam/application/equipo.service';
 import { SesionStore } from '@iam/application/sesion.store';
 import { Usuario } from '@iam/domain/usuario';
 import { IconComponent } from '@shared/ui/icon.component';
+import { guardarArchivo } from '@shared/ui/descargar';
 import { ToastService } from '@shared/ui/toast.service';
 
 @Component({
@@ -33,6 +34,10 @@ import { ToastService } from '@shared/ui/toast.service';
             </label>
           }
           <button class="btn btn-secondary" [disabled]="cargando()"><lf-icon name="refresh" [size]="16" /> Actualizar</button>
+          <button type="button" class="btn btn-primary" [disabled]="exportando()" (click)="exportar()"
+                  title="Descarga en Excel cada consulta y cada look probado del periodo filtrado">
+            <lf-icon name="download" [size]="16" /> {{ exportando() ? 'Generando…' : 'Exportar Excel' }}
+          </button>
         </form>
       </header>
 
@@ -122,6 +127,7 @@ export class IndicadoresPage implements OnInit {
   protected readonly datos = signal<Indicadores | null>(null);
   protected readonly estilistas = signal<Usuario[]>([]);
   protected readonly cargando = signal(false);
+  protected readonly exportando = signal(false);
   protected desde = rangoPorDefecto().desde;
   protected hasta = rangoPorDefecto().hasta;
   protected estilistaId: string | null = null;
@@ -141,6 +147,19 @@ export class IndicadoresPage implements OnInit {
       this.toast.error(mensajeDe(e));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  async exportar() {
+    this.exportando.set(true);
+    try {
+      const { archivo, nombre } = await this.servicio.exportar({ desde: this.desde, hasta: this.hasta, estilistaId: this.estilistaId });
+      guardarArchivo(archivo, nombre);
+      this.toast.ok(`Se descargó ${nombre}`);
+    } catch (e) {
+      this.toast.error(mensajeDe(e));
+    } finally {
+      this.exportando.set(false);
     }
   }
 }

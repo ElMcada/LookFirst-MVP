@@ -23,6 +23,20 @@ export class Api {
     return this.run(this.http.patch<T>(this.url(path), body));
   }
 
+  /** Descarga binaria (p. ej. Excel). Si falla, el backend responde JSON dentro de un Blob. */
+  async descargar(path: string, params?: Record<string, string>): Promise<Blob> {
+    try {
+      return await firstValueFrom(this.http.get(this.url(path), { params, responseType: 'blob' }));
+    } catch (e) {
+      if (!(e instanceof HttpErrorResponse)) throw e;
+      let error: unknown = null;
+      if (e.error instanceof Blob) {
+        try { error = JSON.parse(await e.error.text()); } catch { error = null; }
+      }
+      throw desdeHttp(new HttpErrorResponse({ error, status: e.status, statusText: e.statusText, url: e.url ?? undefined }));
+    }
+  }
+
   url(path: string): string {
     return `${this.baseUrl}${path}`;
   }

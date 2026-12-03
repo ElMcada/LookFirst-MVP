@@ -12,6 +12,8 @@ google-genai>=1.0
 # Base de datos (PostgreSQL)
 sqlalchemy>=2.0
 psycopg[binary]>=3.2
+# Exportación a Excel (Analítica)
+openpyxl>=3.1
 # IAM
 pyjwt>=2.8
 # Pruebas
