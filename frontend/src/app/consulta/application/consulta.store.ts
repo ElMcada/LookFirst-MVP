@@ -118,22 +118,26 @@ export class ConsultaStore {
     this.limpiar();
   }
 
-  private simular(origen: Origen, datos: { estilo_id?: string; instruccion?: string }, descripcion: string): Promise<void> {
+    private simular(origen: Origen, datos: { estilo_id?: string; instruccion?: string }, descripcion: string): Promise<void> {
     return this.tarea('Generando el nuevo look…', async () => {
       if (!this.analisis()) throw new AppError('Primero captura o sube una foto.');
       const id = this.requerir();
 
       const previo = this.lookActual();
-      const nuevaCadena = [...this.cadenaInstrucciones(), descripcion];
-      let payload: { origen: Origen; estilo_id?: string; instruccion?: string } = { origen, ...datos };
+      // Refuerza menciones genéricas de rojo para que el LLM/SD no lo interpreten como cobrizo natural apagado
+      const descNormalizada = descripcion.replace(/\b(tinte\s+)?roj[oa]s?\b/gi, 'tinte rojo carmesí intenso');
+      const nuevaCadena = [...this.cadenaInstrucciones(), descNormalizada];
+      let payload: { origen: Origen; estilo_id?: string; instruccion?: string } = {
+        origen,
+        ...datos,
+        ...(datos.instruccion ? { instruccion: descNormalizada } : {}),
+      };
 
       if (previo) {
-        // Mantiene visualmente el look anterior como "Antes", pero envía todas las características acumuladas
-        // en forma afirmativa sobre la foto original para que el backend extraiga tanto el color como el corte
         this.fotoUrl.set(previo.imagenUrl);
         payload = {
           origen: origen === 'catalogo' ? 'texto' : origen,
-          instruccion: nuevaCadena.join(' y '),
+          instruccion: `${nuevaCadena.join(', ')}, manteniendo el color vibrante aplicado`,
         };
       }
 
