@@ -22,6 +22,8 @@ export class ConsultaStore {
   readonly looks = signal<Look[]>([]);
   readonly actualId = signal<string | null>(null);
   readonly elegidoId = signal<string | null>(null);
+  /** Acumula las peticiones de la cadena actual (ej. ["tinte rojo", "corte a los hombros"]). */
+  private readonly cadenaInstrucciones = signal<string[]>([]);
   /** Texto de la tarea en curso (null = libre). */
   readonly ocupado = signal<string | null>(null);
 
@@ -52,6 +54,7 @@ export class ConsultaStore {
       this.fotoUrl.set(urlOriginal);
       this.analisis.set(analisis);
       this.looks.set([]);
+      this.cadenaInstrucciones.set([]);
       this.actualId.set(null);
       this.elegidoId.set(null);
     });
@@ -62,6 +65,7 @@ export class ConsultaStore {
     if (!this.fotoOriginalBlob()) return Promise.resolve();
     this.fotoUrl.set(this.fotoOriginalUrl());
     this.looks.set([]);
+    this.cadenaInstrucciones.set([]);
     this.actualId.set(null);
     this.elegidoId.set(null);
     return Promise.resolve();
@@ -116,18 +120,21 @@ export class ConsultaStore {
       const id = this.requerir();
 
       const previo = this.lookActual();
+      const nuevaCadena = [...this.cadenaInstrucciones(), descripcion];
       let payload: { origen: Origen; estilo_id?: string; instruccion?: string } = { origen, ...datos };
 
       if (previo) {
-        // Mantiene visualmente el look anterior como "Antes", pero conserva en el backend la foto original intacta
+        // Mantiene visualmente el look anterior como "Antes", pero envía todas las características acumuladas
+        // en forma afirmativa sobre la foto original para que el backend extraiga tanto el color como el corte
         this.fotoUrl.set(previo.imagenUrl);
         payload = {
           origen: origen === 'catalogo' ? 'texto' : origen,
-          instruccion: `${descripcion}, manteniendo ${previo.etiqueta}`,
+          instruccion: nuevaCadena.join(' y '),
         };
       }
 
       const look = aLook(await this.repo.simular(id, payload), origen);
+      this.cadenaInstrucciones.set(nuevaCadena);
       this.looks.update((ls) => [look, ...ls]);
       this.actualId.set(look.id);
     });
@@ -165,6 +172,7 @@ export class ConsultaStore {
     this.fotoOriginalUrl.set(null);
     this.fotoUrl.set(null);
     this.looks.set([]);
+    this.cadenaInstrucciones.set([]);
     this.actualId.set(null);
     this.elegidoId.set(null);
   }
