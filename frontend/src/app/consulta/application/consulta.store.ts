@@ -62,13 +62,17 @@ export class ConsultaStore {
 
   /** Vuelve a la foto original intacta y descarta las modificaciones encadenadas. */
   restablecerFoto(): Promise<void> {
-    if (!this.fotoOriginalBlob()) return Promise.resolve();
-    this.fotoUrl.set(this.fotoOriginalUrl());
-    this.looks.set([]);
-    this.cadenaInstrucciones.set([]);
-    this.actualId.set(null);
-    this.elegidoId.set(null);
-    return Promise.resolve();
+    const original = this.fotoOriginalBlob();
+    if (!original) return Promise.resolve();
+    return this.tarea('Restableciendo la foto original…', async () => {
+      const analisis = await this.repo.subirFoto(this.requerir(), original);
+      this.analisis.set(analisis);
+      this.fotoUrl.set(this.fotoOriginalUrl());
+      this.looks.set([]);
+      this.cadenaInstrucciones.set([]);
+      this.actualId.set(null);
+      this.elegidoId.set(null);
+    });
   }
 
   simularEstilo(estilo: Estilo): Promise<void> {

@@ -39,7 +39,7 @@ def construir_motor(s: Settings) -> MotorSimulacion:
     elif s.groq_api_key:
         ia = InterpreteGroq(s.groq_api_key, s.groq_model)
     return MotorSimulacion(AnalizadorFacialMediaPipe(s.models_dir), SegmentadorCabelloMediaPipe(s.models_dir),
-                           InpainterColab(s.colab_url), InterpretePalabrasClave(), ia, s.llm_timeout)
+                           InpainterColab(s.colab_url, pasos =15), InterpretePalabrasClave(), ia, s.llm_timeout)
 
 
 def _servicio_consulta(app: FastAPI, db) -> ServicioConsulta:
