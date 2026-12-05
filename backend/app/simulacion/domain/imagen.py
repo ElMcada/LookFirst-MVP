@@ -81,12 +81,16 @@ def preparar_lienzo_corte(bgr: np.ndarray, mascara_pelo: np.ndarray, escudo: np.
 
 def preparar_lienzo_tinte(bgr: np.ndarray, mascara_pelo: np.ndarray, escudo: np.ndarray,
                           hex_color: str | None, degradado: bool) -> np.ndarray:
-    """Normaliza luminancia y neutraliza el tinte previo para que cualquier color nuevo cubra al 100%."""
+    """Normaliza luminancia y neutraliza el tinte previo; refuerza pigmento solo en tonos fantasía."""
     if not hex_color or degradado:
         return bgr
     r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
     obj_lab = cv2.cvtColor(np.uint8([[[b, g, r]]]), cv2.COLOR_BGR2LAB)[0, 0].astype(np.float32)
     obj_l = float(obj_lab[0])
+
+    # Croma en LAB: los colores naturales (rubio, castaño, negro) tienen croma < 32; los fantasía (rojo vivo, azul, fucsia) >= 32
+    croma = float(np.hypot(obj_lab[1] - 128.0, obj_lab[2] - 128.0))
+    es_fantasia = croma >= 32.0
 
     escudo_interno = cv2.erode(escudo, np.ones((15, 15), np.uint8), iterations=1)
     zona_pelo = cv2.bitwise_and(mascara_pelo > 0, escudo_interno == 0)
@@ -97,17 +101,20 @@ def preparar_lienzo_tinte(bgr: np.ndarray, mascara_pelo: np.ndarray, escudo: np.
     L = lab[..., 0]
     media_actual = float(L[zona_pelo].mean())
 
-    # Ajusta la luminancia hacia el tono objetivo siempre que haya diferencia notable (aclarar u oscurecer)
-    if abs(obj_l - media_actual) > 15:
+    # Ajusta la luminancia hacia el tono objetivo (en fantasía aclara un poco más para que el color agarre vivo)
+    if abs(obj_l - media_actual) > 15 or es_fantasia:
         base = cv2.GaussianBlur(L, (0, 0), 3.0)
         detalle = L - base
-        objetivo_l = media_actual * 0.25 + obj_l * 0.75
+        l_meta = max(obj_l, 115.0) if es_fantasia else obj_l
+        peso_l = 0.85 if es_fantasia else 0.75
+        objetivo_l = media_actual * (1.0 - peso_l) + l_meta * peso_l
         L_nueva = np.clip(objetivo_l + (base - media_actual) * 0.70 + detalle * 1.1, 20, 235)
         lab[..., 0] = np.where(zona_pelo, L_nueva, L)
 
-    # Neutraliza el color anterior (ej. amarillo rubio previo) y pre-tiñe suavemente la base
-    lab[..., 1] = np.where(zona_pelo, lab[..., 1] * 0.30 + obj_lab[1] * 0.70, lab[..., 1])
-    lab[..., 2] = np.where(zona_pelo, lab[..., 2] * 0.30 + obj_lab[2] * 0.70, lab[..., 2])
+    # En colores naturales mantiene 70%; en fantasía sube a 92% para evitar que el pelo oscuro apague el azul/rojo
+    peso_color = 0.92 if es_fantasia else 0.70
+    lab[..., 1] = np.where(zona_pelo, lab[..., 1] * (1.0 - peso_color) + obj_lab[1] * peso_color, lab[..., 1])
+    lab[..., 2] = np.where(zona_pelo, lab[..., 2] * (1.0 - peso_color) + obj_lab[2] * peso_color, lab[..., 2])
 
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 

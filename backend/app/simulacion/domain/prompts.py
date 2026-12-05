@@ -1,8 +1,7 @@
-"""Reglas para armar el prompt y el negative prompt según el tipo de cambio.
+"""Reglas para armar el prompt y el negative prompt según el tipo de cambio."""
+import cv2
+import numpy as np
 
-Antes el servidor de Colab aplicaba 'hair on scalp' como negativo a TODOS los pedidos (solo sirve para calvo)
-y añadía 'realistic hair texture' incluso al pedir calvo. Ahora el backend decide ambos por tipo de corte.
-"""
 from app.shared.kernel import TipoCorte
 from app.simulacion.domain.modelos import EspecificacionLook
 
@@ -11,6 +10,14 @@ NEGATIVOS = {
     TipoCorte.CALVO: "hair, hair on scalp, wig, stubble",
     TipoCorte.CONSERVAR: "different haircut, change of hair length, bald, wig",
 }
+
+
+def _es_color_fantasia(hex_color: str | None) -> bool:
+    if not hex_color or len(hex_color) != 7:
+        return False
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    lab = cv2.cvtColor(np.uint8([[[b, g, r]]]), cv2.COLOR_BGR2LAB)[0, 0].astype(np.float32)
+    return float(np.hypot(lab[1] - 128.0, lab[2] - 128.0)) >= 32.0
 
 
 def prompt_final(espec: EspecificacionLook) -> str:
@@ -22,11 +29,16 @@ def prompt_final(espec: EspecificacionLook) -> str:
     }
     prefijo = refuerzos.get(espec.tipo_corte, "")
     if espec.color_hex and not espec.degradado:
+        extra_fantasia = (
+            "(vivid vibrant dyed hair color, intense salon hair pigment:1.35), "
+            if _es_color_fantasia(espec.color_hex) else ""
+        )
         return (
-            f"{prefijo}({espec.prompt_en}:1.4), (solid uniform hair color from roots to ends:1.3), "
+            f"{prefijo}({espec.prompt_en}:1.4), {extra_fantasia}(solid uniform hair color from roots to ends:1.3), "
             "completely re-dyed hair, photorealistic portrait photography, natural hair strands"
         )
     return f"{prefijo}{espec.prompt_en}, photorealistic salon portrait photography, natural hair texture, realistic lighting"
+
 
 def negative_prompt(tipo_corte: TipoCorte) -> str:
     return f"{NEG_BASE}, {NEGATIVOS.get(tipo_corte, 'bald, wig')}"
