@@ -59,26 +59,22 @@ export class ConsultaStore {
 
   /** Vuelve a la foto original intacta y descarta las modificaciones encadenadas. */
   restablecerFoto(): Promise<void> {
-    const original = this.fotoOriginalBlob();
-    if (!original) return Promise.resolve();
-    return this.tarea('Restableciendo foto original…', async () => {
-      const analisis = await this.repo.subirFoto(this.requerir(), original);
-      this.fotoUrl.set(this.fotoOriginalUrl());
-      this.analisis.set(analisis);
-      this.looks.set([]);
-      this.actualId.set(null);
-      this.elegidoId.set(null);
-    });
+    if (!this.fotoOriginalBlob()) return Promise.resolve();
+    this.fotoUrl.set(this.fotoOriginalUrl());
+    this.looks.set([]);
+    this.actualId.set(null);
+    this.elegidoId.set(null);
+    return Promise.resolve();
   }
 
   simularEstilo(estilo: Estilo): Promise<void> {
-    return this.simular('catalogo', { estilo_id: estilo.id });
+    return this.simular('catalogo', { estilo_id: estilo.id }, estilo.nombre);
   }
 
   simularInstruccion(texto: string, origen: Exclude<Origen, 'catalogo'>): Promise<void> {
     const error = validarInstruccion(texto);
     if (error) return Promise.reject(new AppError(error));
-    return this.simular(origen, { instruccion: texto.trim() });
+    return this.simular(origen, { instruccion: texto.trim() }, texto.trim());
   }
 
   ver(look: Look): void {
@@ -114,20 +110,24 @@ export class ConsultaStore {
     this.limpiar();
   }
 
-  private simular(origen: Origen, datos: { estilo_id?: string; instruccion?: string }): Promise<void> {
+  private simular(origen: Origen, datos: { estilo_id?: string; instruccion?: string }, descripcion: string): Promise<void> {
     return this.tarea('Generando el nuevo look…', async () => {
       if (!this.analisis()) throw new AppError('Primero captura o sube una foto.');
       const id = this.requerir();
 
-      // Si ya existe un look previo en pantalla, ese pasa a ser la base ("Antes") para la siguiente modificación
       const previo = this.lookActual();
+      let payload: { origen: Origen; estilo_id?: string; instruccion?: string } = { origen, ...datos };
+
       if (previo) {
-        const blobPrevio = await (await fetch(previo.imagenUrl)).blob();
-        await this.repo.subirFoto(id, blobPrevio);
+        // Mantiene visualmente el look anterior como "Antes", pero conserva en el backend la foto original intacta
         this.fotoUrl.set(previo.imagenUrl);
+        payload = {
+          origen: origen === 'catalogo' ? 'texto' : origen,
+          instruccion: `${descripcion}, manteniendo ${previo.etiqueta}`,
+        };
       }
 
-      const look = aLook(await this.repo.simular(id, { origen, ...datos }), origen);
+      const look = aLook(await this.repo.simular(id, payload), origen);
       this.looks.update((ls) => [look, ...ls]);
       this.actualId.set(look.id);
     });
